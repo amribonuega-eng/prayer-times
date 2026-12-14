@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Viewport configuration for responsive mobile, tablet, desktop, and Notion embed layouts -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <title>Prayer Times Widget — Mansoura & Global</title>
+  <!-- System geometric & clean sans/mono font stack without external dependencies -->
+  <style>
+    /* =====================================================================
+       CSS CUSTOM PROPERTIES (DESIGN TOKENS)
+       Supports Alabaster/White Light Mode (#F8F7F4 / #FFFFFF) and
+       True-Black Dark Mode (#121212) with subtle borders and refined depth.
+       ===================================================================== */
+    :root {
+      --bg-canvas: #F8F7F4;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F1EFEA;
+      --bg-hover: #EAE7E0;
+      --bg-active-row: #F4F2EC;
+      --text-primary: #171717;
+      --text-secondary: #5A5852;
+      --text-muted: #8A877F;
+      --border-subtle: rgba(23, 23, 23, 0.08);
+      --border-strong: rgba(23, 23, 23, 0.16);
+      --accent: #0F766E;
+      --accent-soft: rgba(15, 118, 110, 0.10);
+      --accent-border: rgba(15, 118, 110, 0.28);
+      --success: #15803D;
+      --success-soft: rgba(21, 128, 61, 0.10);
+      --danger: #B91C1C;
+      --danger-soft: rgba(185, 28, 28, 0.10);
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.035), 0 0 0 1px var(--border-subtle);
+      --shadow-pill: 0 1px 2px rgba(0, 0, 0, 0.04);
+      --radius-card: 16px;
+      --radius-row: 11px;
+      --radius-pill: 999px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --transition-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    html[data-theme="dark"] {
+      --bg-canvas: #121212;
+      --bg-surface: #181818;
+      --bg-subtle: #202020;
+      --bg-hover: #262626;
+      --bg-active-row: rgba(45, 212, 191, 0.08);
+      --text-primary: #F3F3F3;
+      --text-secondary: #A6A6A6;
+      --text-muted: #707070;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --accent: #2DD4BF;
+      --accent-soft: rgba(45, 212, 191, 0.12);
+      --accent-border: rgba(45, 212, 191, 0.30);
+      --success: #4ADE80;
+      --success-soft: rgba(74, 222, 128, 0.12);
+      --danger: #F87171;
+      --danger-soft: rgba(248, 113, 113, 0.12);
+      --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--border-subtle);
+      --shadow-pill: none;
+    }
+
+    /* Reset & Base Styles */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 200ms ease, color 200ms ease;
+    }
+
+    /* Main widget shell sized cleanly for Notion embeds and standalone viewports */
+    .widget-shell {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+
+    .widget-card {
+      position: relative;
+      overflow: hidden;
+      background: var(--bg-surface);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 16px;
+      transition: background-color 200ms ease, box-shadow 200ms ease;
+    }
+
+    /* Celebration canvas overlay inside the card */
+    #celebration-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    /* Header Section */
+    .widget-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .location-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .city-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .city-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+    }
+
+    .source-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 550;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .source-badge.live {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+
+    .date-subtitle {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Interactive icon/pill buttons */
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      padding: 0;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
+    }
+
+    .icon-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Countdown Hero Banner */
+    .countdown-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-row);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 12px;
+    }
+
+    .countdown-label-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .countdown-kicker {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .countdown-target {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 0 var(--accent-border);
+      animation: pulse-ring 2s infinite;
+    }
+
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 var(--accent-border); }
+      70% { box-shadow: 0 0 0 6px rgba(15, 118, 110, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(15, 118, 110, 0); }
+    }
+
+    .countdown-timer-box {
+      text-align: right;
+    }
+
+    .countdown-clock {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    .countdown-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    /* Daily Checklist Progress Bar */
+    .progress-section {
+      margin-bottom: 10px;
+    }
+
+    .progress-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .progress-title {
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .progress-count {
+      font-family: var(--font-mono);
+      font-weight: 650;
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+
+    .progress-count.complete {
+      color: var(--success);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: var(--radius-pill);
+      background: var(--accent);
+      transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1), background-color 250ms ease;
+    }
+
+    .progress-fill.complete {
+      background: var(--success);
+    }
+
+    /* Five Prayers List */
+    .prayer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .prayer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius-row);
+      border: 1px solid transparent;
+      background: transparent;
+      transition: background-color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .prayer-row:hover {
+      background: var(--bg-subtle);
+    }
+
+    .prayer-row.upcoming {
+      background: var(--bg-active-row);
+      border-color: var(--accent-border);
+    }
+
+    .prayer-row.completed .prayer-name {
+      color: var(--text-secondary);
+    }
+
+    .prayer-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    /* Custom Circular Radio-Style Checkbox */
+    .radio-check-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      min-width: 22px;
+      border-radius: 50%;
+      border: 1.75px solid var(--border-strong);
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      transition: all var(--transition-fast);
+      color: #FFFFFF;
+    }
+
+    html[data-theme="dark"] .radio-check-btn.checked {
+      color: #121212;
+    }
+
+    .radio-check-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .radio-check-btn.checked {
+      border-color: var(--accent);
+      background: var(--accent);
+    }
+
+    .radio-check-btn svg {
+      width: 12px;
+      height: 12px;
+      stroke: currentColor;
+      stroke-width: 2.8;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0;
+      transform: scale(0.6);
+      transition: opacity 140ms ease, transform 140ms ease;
+    }
+
+    .radio-check-btn.checked svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .prayer-name-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .prayer-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      transition: color var(--transition-fast);
+    }
+
+    .next-pill {
+      font-size: 10px;
+      font-weight: 650;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: var(--radius-pill);
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    html[data-theme="dark"] .next-pill {
+      color: #0B1917;
+    }
+
+    .prayer-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .prayer-time {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .prayer-row.upcoming .prayer-time {
+      color: var(--accent);
+    }
+
+    .prayer-row.completed .prayer-time {
+      color: var(--text-secondary);
+    }
+
+    /* Compact Action Toolbar (replaces <select> with interactive pills/buttons) */
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .pill-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 550;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .pill-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .pill-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
+    }
+
+    .pill-btn svg {
+      width: 12.5px;
+      height: 12.5px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Collapsible Inline Editor & City Switcher Drawer */
+    .drawer-panel {
+      display: none;
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: var(--radius-row);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      animation: fadeSlide 180ms ease;
+    }
+
+    .drawer-panel.open {
+      display: block;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .drawer-section-title {
+      font-size: 11px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+    }
+
+    /* Quick City Pills */
+    .city-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .city-chip {
+      padding: 4px 9px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .city-chip:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .city-chip.selected {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
+      font-weight: 600;
+    }
+
+    /* City Search Form */
+    .city-search-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 400px) {
+      .city-search-form {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      outline: none;
+      transition: border-color var(--transition-fast);
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+    }
+
+    .action-btn {
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity var(--transition-fast), transform var(--transition-fast);
+      white-space: nowrap;
+    }
+
+    html[data-theme="dark"] .action-btn {
+      color: #0B1917;
+    }
+
+    .action-btn:hover {
+      opacity: 0.92;
+    }
+
+    .action-btn:active {
+      transform: scale(0.98);
+    }
+
+    .action-btn.secondary {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    /* Inline Prayer Time Override Grid */
+    .time-edit-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 360px) {
+      .time-edit-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .time-edit-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .time-edit-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .time-edit-input {
+      width: 86px;
+      padding: 3px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      text-align: right;
+      outline: none;
+    }
+
+    .time-edit-input:focus {
+      border-color: var(--accent);
+    }
+
+    .drawer-footer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Non-intrusive Status / Toast Bar inside widget */
+    .status-banner {
+      display: none;
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 500;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status-banner.show {
+      display: flex;
+    }
+
+    .status-banner.info {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+    }
+
+    .status-banner.success {
+      background: var(--success-soft);
+      color: var(--success);
+      border: 1px solid rgba(21, 128, 61, 0.25);
+    }
+
+    .status-banner.error {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid rgba(185, 28, 28, 0.25);
+    }
+
+    .hidden-file-input {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="widget-shell" aria-label="Daily Prayer Times Widget">
+    <section class="widget-card" id="widget-card">
+      <!-- Celebration canvas for 5/5 daily prayer completion -->
+      <canvas id="celebration-canvas" aria-hidden="true"></canvas>
+
+      <!-- Top Header: City, Date, Mode Badge, Sound & Theme Controls -->
+      <header class="widget-header">
+        <div class="location-meta">
+          <div class="city-row">
+            <h1 class="city-title" id="city-display">Mansoura, Egypt</h1>
+            <span class="source-badge" id="source-badge" title="Calculation method & schedule source">
+              Egyptian Survey · Default
+            </span>
+          </div>
+          <div class="date-subtitle">
+            <span id="date-display">Monday, Dec 14, 2026</span>
+            <span aria-hidden="true">·</span>
+            <span id="live-clock-display">12:00:00 AM</span>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <!-- Sound Mute/Unmute Button -->
+          <button
+            type="button"
+            class="icon-btn active"
+            id="sound-toggle-btn"
+            aria-label="Toggle chime sound"
+            aria-pressed="true"
+            title="Chime sound ON (click to mute)"
+          >
+            <svg id="sound-icon" viewBox="0 0 24 24">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+          </button>
+
+          <!-- Light / Dark Theme Toggle Button -->
+          <button
+            type="button"
+            class="icon-btn"
+            id="theme-toggle-btn"
+            aria-label="Toggle light or dark mode"
+            aria-pressed="false"
+            title="Switch to Dark Mode"
+          >
+            <svg id="theme-icon" viewBox="0 0 24 24">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Real-Time Countdown Hero Banner -->
+      <section class="countdown-banner" aria-live="polite" aria-label="Countdown to next prayer">
+        <div class="countdown-label-group">
+          <span class="countdown-kicker">Next Prayer</span>
+          <div class="countdown-target">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span id="next-prayer-name">Fajr</span>
+            <span id="next-prayer-day-tag" style="font-size:11.5px;font-weight:500;color:var(--text-secondary);"></span>
+          </div>
+        </div>
+        <div class="countdown-timer-box">
+          <div class="countdown-clock" id="countdown-clock">00:00:00</div>
+          <div class="countdown-sub" id="next-prayer-at">at 05:11 AM</div>
+        </div>
+      </section>
+
+      <!-- Daily Completion Progress Bar -->
+      <section class="progress-section" aria-label="Daily prayer checklist progress">
+        <div class="progress-header">
+          <span class="progress-title">Daily Prayers Completed</span>
+          <span class="progress-count" id="progress-counter">0 / 5</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </section>
+
+      <!-- Five Daily Prayers List with Radio Checkboxes -->
+      <ul class="prayer-list" id="prayer-list" role="list"></ul>
+
+      <!-- Bottom Action Bar: Edit/City Toggle, Sync API, Export & Import JSON -->
+      <div class="toolbar-row">
+        <div class="pill-group">
+          <button type="button" class="pill-btn" id="toggle-editor-btn" aria-expanded="false">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+            <span>City &amp; Times</span>
+          </button>
+
+          <button type="button" class="pill-btn" id="sync-api-btn" title="Fetch live times from AlAdhan API">
+            <svg viewBox="0 0 24 24">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            <span id="sync-btn-label">Sync API</span>
+          </button>
+        </div>
+
+        <div class="pill-group">
+          <button type="button" class="pill-btn" id="export-json-btn" title="Export prayer schedule & checklist backup as JSON">
+            <svg viewBox="0 0 24 24">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Export</span>
+          </button>
+
+          <button type="button" class="pill-btn" id="import-json-btn" title="Import backup JSON file">
+            <svg viewBox="0 0 24 24">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>Import</span>
+          </button>
+          <input type="file" id="import-file-input" class="hidden-file-input" accept="application/json,.json">
+        </div>
+      </div>
+
+      <!-- Inline Drawer: Quick City Pills, Custom City Lookup & Time Override -->
+      <div class="drawer-panel" id="drawer-panel" aria-label="City switcher and prayer time editor">
+        <div class="drawer-section-title">Quick Cities (AlAdhan Method 5 / Local)</div>
+        <div class="city-pills" id="quick-city-pills"></div>
+
+        <form class="city-search-form" id="city-search-form">
+          <input
+            type="text"
+            class="text-input"
+            id="city-input"
+            placeholder="City (e.g., Mansoura)"
+            aria-label="City name"
+            required
+          >
+          <input
+            type="text"
+            class="text-input"
+            id="country-input"
+            placeholder="Country (e.g., Egypt)"
+            aria-label="Country name"
+            required
+          >
+          <button type="submit" class="action-btn">Fetch</button>
+        </form>
+
+        <div class="drawer-section-title">Adjust Today's Times (12h AM/PM or 24h)</div>
+        <div class="time-edit-grid" id="time-edit-grid"></div>
+
+        <div class="drawer-footer-actions">
+          <button type="button" class="action-btn" id="save-times-btn">Save Times</button>
+          <button type="button" class="action-btn secondary" id="reset-default-btn">Reset Mansoura Dec 14</button>
+        </div>
+      </div>
+
+      <!-- Non-intrusive Status Message Banner -->
+      <div class="status-banner" id="status-banner" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script>
+    /* =====================================================================
+       PRAYER TIMES WIDGET — APPLICATION STATE & LOGIC
+       Self-contained module with:
+       - Default Mansoura, Egypt Dec 14, 2026 schedule (Method 5)
+       - AlAdhan API live lookup with offline/stored fallback
+       - Per-date localStorage checklist & schedule persistence
+       - Live HH:MM:SS countdown rolling over to tomorrow's Fajr
+       - Web Audio API synthesized chime (with mute state)
+       - Canvas sparkle/confetti celebration when 5/5 prayers are checked
+       - JSON export/import backup & restore
+       ===================================================================== */
+    (() => {
+      'use strict';
+
+      const PRAYER_KEYS = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+
+      // Pre-populated reference schedule for Mansoura, Egypt on December 14, 2026
+      // Stored in 24-hour "HH:MM" internally for unambiguous math and formatted as 12-hour AM/PM
+      const DEFAULT_MANSOURA_DEC_14_2026 = {
+        city: 'Mansoura',
+        country: 'Egypt',
+        dateISO: '2026-12-14',
+        method: 5, // Egyptian General Authority of Survey
+        sourceLabel: 'Egyptian Survey · Dec 14',
+        isLiveApi: false,
+        times24: {
+          Fajr: '05:11',
+          Dhuhr: '11:49',
+          Asr: '14:35',
+          Maghrib: '16:54',
+          Isha: '18:18'
+        }
+      };
+
+      const PRESET_CITIES = [
+        {
+          city: 'Mansoura',
+          country: 'Egypt',
+          label: 'Mansoura, EG',
+          presetTimes24: { Fajr: '05:11', Dhuhr: '11:49', Asr: '14:35', Maghrib: '16:54', Isha: '18:18' }
+        },
+        { city: 'Cairo', country: 'Egypt', label: 'Cairo, EG' },
+        { city: 'Alexandria', country: 'Egypt', label: 'Alexandria, EG' },
+        { city: 'Mecca', country: 'Saudi Arabia', label: 'Mecca, SA' },
+        { city: 'Istanbul', country: 'Turkey', label: 'Istanbul, TR' },
+        { city: 'London', country: 'United Kingdom', label: 'London, UK' }
+      ];
+
+      const STORAGE_KEYS = {
+        theme: 'ptw_theme_v1',
+        sound: 'ptw_sound_v1',
+        schedulePrefix: 'ptw_schedule_',
+        checklistPrefix: 'ptw_checklist_',
+        lastActiveSchedule: 'ptw_active_schedule_v1'
+      };
+
+      // DOM Element References
+      const els = {
+        card: document.getElementById('widget-card'),
+        cityDisplay: document.getElementById('city-display'),
+        sourceBadge: document.getElementById('source-badge'),
+        dateDisplay: document.getElementById('date-display'),
+        liveClockDisplay: document.getElementById('live-clock-display'),
+        soundToggleBtn: document.getElementById('sound-toggle-btn'),
+        soundIcon: document.getElementById('sound-icon'),
+        themeToggleBtn: document.getElementById('theme-toggle-btn'),
+        themeIcon: document.getElementById('theme-icon'),
+        nextPrayerName: document.getElementById('next-prayer-name'),
+        nextPrayerDayTag: document.getElementById('next-prayer-day-tag'),
+        countdownClock: document.getElementById('countdown-clock'),
+        nextPrayerAt: document.getElementById('next-prayer-at'),
+        progressCounter: document.getElementById('progress-counter'),
+        progressFill: document.getElementById('progress-fill'),
+        prayerList: document.getElementById('prayer-list'),
+        toggleEditorBtn: document.getElementById('toggle-editor-btn'),
+        drawerPanel: document.getElementById('drawer-panel'),
+        quickCityPills: document.getElementById('quick-city-pills'),
+        citySearchForm: document.getElementById('city-search-form'),
+        cityInput: document.getElementById('city-input'),
+        countryInput: document.getElementById('country-input'),
+        timeEditGrid: document.getElementById('time-edit-grid'),
+        saveTimesBtn: document.getElementById('save-times-btn'),
+        resetDefaultBtn: document.getElementById('reset-default-btn'),
+        syncApiBtn: document.getElementById('sync-api-btn'),
+        syncBtnLabel: document.getElementById('sync-btn-label'),
+        exportJsonBtn: document.getElementById('export-json-btn'),
+        importJsonBtn: document.getElementById('import-json-btn'),
+        importFileInput: document.getElementById('import-file-input'),
+        statusBanner: document.getElementById('status-banner'),
+        canvas: document.getElementById('celebration-canvas')
+      };
+
+      // Application State
+      let state = {
+        theme: 'light',
+        soundEnabled: true,
+        schedule: cloneSchedule(DEFAULT_MANSOURA_DEC_14_2026),
+        checklist: { Fajr: false, Dhuhr: false, Asr: false, Maghrib: false, Isha: false },
+        celebratedToday: false,
+        statusTimeout: null
+      };
+
+      // Web Audio API context (lazy initialized on user gesture)
+      let audioCtx = null;
+
+      function cloneSchedule(obj) {
+        return {
+          city: obj.city,
+          country: obj.country,
+          dateISO: obj.dateISO,
+          method: obj.method || 5,
+          sourceLabel: obj.sourceLabel || 'Egyptian Survey',
+          isLiveApi: Boolean(obj.isLiveApi),
+          times24: { ...obj.times24 }
+        };
+      }
+
+      /* -------------------------------------------------------------------
+         DATE & TIME FORMATTING HELPERS
+         ------------------------------------------------------------------- */
+      function getLocalDateISO(now = new Date()) {
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function formatDisplayDate(dateISO) {
+        const parts = dateISO.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return dateISO;
+        const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+        return dt.toLocaleDateString('en-US', {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric'
+        });
+      }
+
+      // Converts "HH:MM" (24h) to "hh:mm AM/PM" (12h)
+      function format24To12(time24) {
+        if (!time24 || !/^\d{1,2}:\d{2}$/.test(time24.trim())) return '--:--';
+        const [rawH, rawM] = time24.trim().split(':').map(Number);
+        if (rawH < 0 || rawH > 23 || rawM < 0 || rawM > 59) return '--:--';
+        const period = rawH >= 12 ? 'PM' : 'AM';
+        const hour12 = rawH % 12 === 0 ? 12 : rawH % 12;
+        return `${String(hour12).padStart(2, '0')}:${String(rawM).padStart(2, '0')} ${period}`;
+      }
+
+      // Parses flexible user time inputs ("05:11 AM", "5:11 pm", "14:35", "2:35 PM") into canonical 24h "HH:MM"
+      function parseFlexibleTimeTo24(inputStr) {
+        if (!inputStr || typeof inputStr !== 'string') return null;
+        const cleaned = inputStr.trim().toUpperCase();
+
+        // Match 12-hour format with AM/PM
+        const ampmMatch = cleaned.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
+        if (ampmMatch) {
+          let h = parseInt(ampmMatch[1], 10);
+          const m = parseInt(ampmMatch[2], 10);
+          const period = ampmMatch[3];
+          if (h < 1 || h > 12 || m < 0 || m > 59) return null;
+          if (period === 'AM') {
+            h = h === 12 ? 0 : h;
+          } else {
+            h = h === 12 ? 12 : h + 12;
+          }
+          return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        // Match 24-hour format "HH:MM" or "H:MM"
+        const h24Match = cleaned.match(/^(\d{1,2}):(\d{2})$/);
+        if (h24Match) {
+          const h = parseInt(h24Match[1], 10);
+          const m = parseInt(h24Match[2], 10);
+          if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+          return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        return null;
+      }
+
+      function formatSecondsToHMS(totalSec) {
+        const clamped = Math.max(0, Math.floor(totalSec));
+        const h = Math.floor(clamped / 3600);
+        const m = Math.floor((clamped % 3600) / 60);
+        const s = clamped % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      /* -------------------------------------------------------------------
+         LOCAL STORAGE PERSISTENCE
+         ------------------------------------------------------------------- */
+      function getChecklistStorageKey(dateISO, city, country) {
+        const locSlug = `${city || 'Mansoura'}_${country || 'Egypt'}`.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+        return `${STORAGE_KEYS.checklistPrefix}${dateISO}_${locSlug}`;
+      }
+
+      function loadChecklistForSchedule(sched) {
+        const key = getChecklistStorageKey(sched.dateISO, sched.city, sched.country);
+        try {
+          const raw = localStorage.getItem(key);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              Fajr: Boolean(parsed.Fajr),
+              Dhuhr: Boolean(parsed.Dhuhr),
+              Asr: Boolean(parsed.Asr),
+              Maghrib: Boolean(parsed.Maghrib),
+              Isha: Boolean(parsed.Isha)
+            };
+          }
+        } catch (err) {
+          console.warn('Could not read checklist from localStorage:', err);
+        }
+        return { Fajr: false, Dhuhr: false, Asr: false, Maghrib: false, Isha: false };
+      }
+
+      function saveChecklistForSchedule(sched, checklist) {
+        const key = getChecklistStorageKey(sched.dateISO, sched.city, sched.country);
+        try {
+          localStorage.setItem(key, JSON.stringify(checklist));
+        } catch (err) {
+          console.warn('Could not save checklist to localStorage:', err);
+        }
+      }
+
+      function saveActiveSchedule(sched) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.lastActiveSchedule, JSON.stringify(sched));
+          localStorage.setItem(`${STORAGE_KEYS.schedulePrefix}${sched.dateISO}`, JSON.stringify(sched));
+        } catch (err) {
+          console.warn('Could not save schedule to localStorage:', err);
+        }
+      }
+
+      function loadInitialState() {
+        // 1. Load theme (default to light alabaster, respect saved preference)
+        try {
+          const savedTheme = localStorage.getItem(STORAGE_KEYS.theme);
+          if (savedTheme === 'dark' || savedTheme === 'light') {
+            state.theme = savedTheme;
+          }
+        } catch (_) {}
+
+        // 2. Load sound preference
+        try {
+          const savedSound = localStorage.getItem(STORAGE_KEYS.sound);
+          if (savedSound !== null) {
+            state.soundEnabled = savedSound === 'true';
+          }
+        } catch (_) {}
+
+        // 3. Load saved active schedule if present; otherwise keep Mansoura Dec 14, 2026 default
+        try {
+          const savedSchedRaw = localStorage.getItem(STORAGE_KEYS.lastActiveSchedule);
+          if (savedSchedRaw) {
+            const parsed = JSON.parse(savedSchedRaw);
+            if (parsed && parsed.times24 && PRAYER_KEYS.every((k) => Boolean(parsed.times24[k]))) {
+              state.schedule = cloneSchedule(parsed);
+            }
+          }
+        } catch (err) {
+          console.warn('Falling back to default Mansoura schedule:', err);
+        }
+
+        // 4. Load per-date checklist for the active schedule
+        state.checklist = loadChecklistForSchedule(state.schedule);
+        const completedCount = countCompletedPrayers();
+        state.celebratedToday = completedCount === PRAYER_KEYS.length;
+      }
+
+      /* -------------------------------------------------------------------
+         THEME & SOUND CONTROLS
+         ------------------------------------------------------------------- */
+      function applyTheme(theme) {
+        state.theme = theme;
+        document.documentElement.setAttribute('data-theme', theme);
+        try {
+          localStorage.setItem(STORAGE_KEYS.theme, theme);
+        } catch (_) {}
+
+        const isDark = theme === 'dark';
+        els.themeToggleBtn.setAttribute('aria-pressed', String(isDark));
+        els.themeToggleBtn.title = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+
+        // Sun icon when dark, Moon icon when light
+        if (isDark) {
+          els.themeIcon.innerHTML = `
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          `;
+        } else {
+          els.themeIcon.innerHTML = `
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          `;
+        }
+      }
+
+      function updateSoundUI() {
+        els.soundToggleBtn.classList.toggle('active', state.soundEnabled);
+        els.soundToggleBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+        els.soundToggleBtn.title = state.soundEnabled
+          ? 'Chime sound ON (click to mute)'
+          : 'Chime sound MUTED (click to unmute)';
+
+        if (state.soundEnabled) {
+          els.soundIcon.innerHTML = `
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          `;
+        } else {
+          els.soundIcon.innerHTML = `
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          `;
+        }
+      }
+
+      // Subtle Web Audio API synthesized chime on check/uncheck (no external audio assets)
+      function playChime(isChecked, isAllComplete = false) {
+        if (!state.soundEnabled) return;
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!audioCtx) {
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+
+          const now = audioCtx.currentTime;
+          const notes = isAllComplete
+            ? [523.25, 659.25, 783.99, 1046.5] // C5-E5-G5-C6 gentle celebration arpeggio
+            : isChecked
+              ? [587.33, 880.0] // D5 -> A5 soft positive chime
+              : [440.0, 349.23]; // A4 -> F4 gentle uncheck tone
+
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            const startAt = now + idx * 0.075;
+            const duration = isAllComplete ? 0.28 : 0.16;
+
+            osc.frequency.setValueAtTime(freq, startAt);
+            gain.gain.setValueAtTime(0.0001, startAt);
+            gain.gain.exponentialRampToValueAtTime(0.055, startAt + 0.018);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(startAt);
+            osc.stop(startAt + duration + 0.02);
+          });
+        } catch (err) {
+          console.warn('Web Audio chime skipped:', err);
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         CELEBRATION SPARKLE / CONFETTI CANVAS FOR 5/5 COMPLETION
+         ------------------------------------------------------------------- */
+      function triggerFivePrayerCelebration() {
+        const canvas = els.canvas;
+        if (!canvas) return;
+        const rect = els.card.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        const colors = ['#0F766E', '#2DD4BF', '#F59E0B', '#10B981', '#6366F1', '#EC4899'];
+        const particles = Array.from({ length: 46 }, (_, i) => {
+          const angle = (Math.PI * 2 * i) / 46 + (Math.random() - 0.5) * 0.35;
+          const speed = 1.6 + Math.random() * 3.8;
+          return {
+            x: (canvas.width * 0.5) + (Math.random() - 0.5) * 60 * dpr,
+            y: (canvas.height * 0.42),
+            vx: Math.cos(angle) * speed * dpr,
+            vy: (Math.sin(angle) * speed - 2.2) * dpr,
+            size: (3 + Math.random() * 4) * dpr,
+            color: colors[i % colors.length],
+            alpha: 1,
+            rotation: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.2
+          };
+        });
+
+        let frameId = null;
+        const gravity = 0.11 * dpr;
+
+        function step() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          let alive = 0;
+
+          for (const p of particles) {
+            p.vy += gravity;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rotation += p.vRot;
+            p.alpha -= 0.015;
+
+            if (p.alpha > 0.02) {
+              alive++;
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, p.alpha);
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rotation);
+              ctx.fillStyle = p.color;
+              ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+              ctx.restore();
+            }
+          }
+
+          if (alive > 0) {
+            frameId = requestAnimationFrame(step);
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (frameId) cancelAnimationFrame(frameId);
+          }
+        }
+
+        if (frameId) cancelAnimationFrame(frameId);
+        step();
+      }
+
+      /* -------------------------------------------------------------------
+         STATUS BANNER HELPER
+         ------------------------------------------------------------------- */
+      function showStatus(message, type = 'info', durationMs = 4200) {
+        if (!els.statusBanner) return;
+        els.statusBanner.textContent = message;
+        els.statusBanner.className = `status-banner show ${type}`;
+        if (state.statusTimeout) {
+          clearTimeout(state.statusTimeout);
+        }
+        if (durationMs > 0) {
+          state.statusTimeout = setTimeout(() => {
+            els.statusBanner.className = 'status-banner';
+            els.statusBanner.textContent = '';
+          }, durationMs);
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         COUNTDOWN & UPCOMING PRAYER CALCULATION
+         Rolls over smoothly to tomorrow's Fajr after today's Isha passes.
+         ------------------------------------------------------------------- */
+      function computeNextPrayerInfo(now = new Date()) {
+        const times = state.schedule.times24;
+        const candidates = [];
+
+        // Today's 5 prayers
+        for (const key of PRAYER_KEYS) {
+          const tStr = times[key];
+          if (!tStr || !/^\d{1,2}:\d{2}$/.test(tStr)) continue;
+          const [hh, mm] = tStr.split(':').map(Number);
+          const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+          candidates.push({
+            name: key,
+            time24: tStr,
+            targetDate: dt,
+            isTomorrow: false
+          });
+        }
+
+        // Tomorrow's Fajr fallback for rollover after Isha
+        const fajrStr = times.Fajr || DEFAULT_MANSOURA_DEC_14_2026.times24.Fajr;
+        const [fH, fM] = fajrStr.split(':').map(Number);
+        const tomorrowFajrDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, fH, fM, 0, 0);
+        candidates.push({
+          name: 'Fajr',
+          time24: fajrStr,
+          targetDate: tomorrowFajrDate,
+          isTomorrow: true
+        });
+
+        // Pick the earliest candidate strictly in the future
+        const upcoming = candidates.find((c) => c.targetDate.getTime() > now.getTime()) || candidates[candidates.length - 1];
+        const remainingSec = Math.max(0, Math.floor((upcoming.targetDate.getTime() - now.getTime()) / 1000));
+
+        return {
+          name: upcoming.name,
+          time24: upcoming.time24,
+          time12: format24To12(upcoming.time24),
+          isTomorrow: upcoming.isTomorrow,
+          remainingSec
+        };
+      }
+
+      /* -------------------------------------------------------------------
+         RENDERING FUNCTIONS
+         ------------------------------------------------------------------- */
+      function countCompletedPrayers() {
+        return PRAYER_KEYS.reduce((acc, k) => acc + (state.checklist[k] ? 1 : 0), 0);
+      }
+
+      function renderProgress() {
+        const done = countCompletedPrayers();
+        const total = PRAYER_KEYS.length;
+        const pct = Math.round((done / total) * 100);
+        const allDone = done === total;
+
+        els.progressCounter.textContent = `${done} / ${total}`;
+        els.progressCounter.classList.toggle('complete', allDone);
+        els.progressFill.style.width = `${pct}%`;
+        els.progressFill.classList.toggle('complete', allDone);
+      }
+
+      function renderHeaderMeta() {
+        els.cityDisplay.textContent = `${state.schedule.city}, ${state.schedule.country}`;
+        els.dateDisplay.textContent = formatDisplayDate(state.schedule.dateISO);
+        els.sourceBadge.textContent = state.schedule.sourceLabel || 'Egyptian Survey';
+        els.sourceBadge.classList.toggle('live', Boolean(state.schedule.isLiveApi));
+      }
+
+      function renderPrayerList(upcomingName = null) {
+        els.prayerList.innerHTML = '';
+
+        PRAYER_KEYS.forEach((prayerName) => {
+          const isChecked = Boolean(state.checklist[prayerName]);
+          const isUpcoming = prayerName === upcomingName;
+          const time24 = state.schedule.times24[prayerName];
+          const time12 = format24To12(time24);
+
+          const li = document.createElement('li');
+          li.className = 'prayer-row';
+          if (isUpcoming) li.classList.add('upcoming');
+          if (isChecked) li.classList.add('completed');
+          li.dataset.prayer = prayerName;
+
+          const leftDiv = document.createElement('div');
+          leftDiv.className = 'prayer-left';
+
+          const checkBtn = document.createElement('button');
+          checkBtn.type = 'button';
+          checkBtn.className = 'radio-check-btn' + (isChecked ? ' checked' : '');
+          checkBtn.setAttribute('role', 'checkbox');
+          checkBtn.setAttribute('aria-checked', String(isChecked));
+          checkBtn.setAttribute('aria-label', `Mark ${prayerName} prayer as ${isChecked ? 'incomplete' : 'completed'}`);
+          checkBtn.innerHTML = `<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+
+          const nameGroup = document.createElement('div');
+          nameGroup.className = 'prayer-name-group';
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'prayer-name';
+          nameSpan.textContent = prayerName;
+          nameGroup.appendChild(nameSpan);
+
+          if (isUpcoming) {
+            const badge = document.createElement('span');
+            badge.className = 'next-pill';
+            badge.textContent = 'Next';
+            nameGroup.appendChild(badge);
+          }
+
+          leftDiv.appendChild(checkBtn);
+          leftDiv.appendChild(nameGroup);
+
+          const rightDiv = document.createElement('div');
+          rightDiv.className = 'prayer-right';
+
+          const timeSpan = document.createElement('span');
+          timeSpan.className = 'prayer-time';
+          timeSpan.textContent = time12;
+          rightDiv.appendChild(timeSpan);
+
+          const toggleHandler = (e) => {
+            e.stopPropagation();
+            togglePrayerCheck(prayerName);
+          };
+
+          checkBtn.addEventListener('click', toggleHandler);
+          leftDiv.addEventListener('click', toggleHandler);
+
+          li.appendChild(leftDiv);
+          li.appendChild(rightDiv);
+          els.prayerList.appendChild(li);
+        });
+      }
+
+      function renderQuickCityPills() {
+        els.quickCityPills.innerHTML = '';
+        PRESET_CITIES.forEach((preset) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isCurrent =
+            state.schedule.city.toLowerCase() === preset.city.toLowerCase() &&
+            state.schedule.country.toLowerCase() === preset.country.toLowerCase();
+          btn.className = 'city-chip' + (isCurrent ? ' selected' : '');
+          btn.textContent = preset.label;
+          btn.addEventListener('click', () => {
+            els.cityInput.value = preset.city;
+            els.countryInput.value = preset.country;
+            if (
+              preset.presetTimes24 &&
+              preset.city === 'Mansoura' &&
+              state.schedule.dateISO === DEFAULT_MANSOURA_DEC_14_2026.dateISO
+            ) {
+              // Restore exact Mansoura Dec 14, 2026 times immediately
+              state.schedule = cloneSchedule(DEFAULT_MANSOURA_DEC_14_2026);
+              state.checklist = loadChecklistForSchedule(state.schedule);
+              saveActiveSchedule(state.schedule);
+              renderAll();
+              showStatus('Switched to Mansoura, Egypt (Dec 14, 2026 schedule).', 'info');
+            } else {
+              fetchPrayerTimesFromApi(preset.city, preset.country, state.schedule.dateISO);
+            }
+          });
+          els.quickCityPills.appendChild(btn);
+        });
+      }
+
+      function renderTimeEditGrid() {
+        els.timeEditGrid.innerHTML = '';
+        PRAYER_KEYS.forEach((prayerName) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'time-edit-item';
+
+          const label = document.createElement('label');
+          label.className = 'time-edit-label';
+          label.htmlFor = `edit-time-${prayerName}`;
+          label.textContent = prayerName;
+
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.className = 'time-edit-input';
+          input.id = `edit-time-${prayerName}`;
+          input.value = format24To12(state.schedule.times24[prayerName]);
+          input.setAttribute('aria-label', `${prayerName} time`);
+
+          wrap.appendChild(label);
+          wrap.appendChild(input);
+          els.timeEditGrid.appendChild(wrap);
+        });
+      }
+
+      function updateLiveClockAndCountdown() {
+        const now = new Date();
+        els.liveClockDisplay.textContent = now.toLocaleTimeString('en-US', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: true
+        });
+
+        const nextInfo = computeNextPrayerInfo(now);
+        els.nextPrayerName.textContent = nextInfo.name;
+        els.nextPrayerDayTag.textContent = nextInfo.isTomorrow ? '(Tomorrow)' : '';
+        els.countdownClock.textContent = formatSecondsToHMS(nextInfo.remainingSec);
+        els.nextPrayerAt.textContent = `at ${nextInfo.time12}`;
+
+        // Update "Next" highlight on prayer rows without rebuilding DOM unnecessarily
+        const activeUpcomingName = nextInfo.isTomorrow ? 'Fajr' : nextInfo.name;
+        const rows = els.prayerList.querySelectorAll('.prayer-row');
+        rows.forEach((row) => {
+          const pName = row.dataset.prayer;
+          const shouldBeUpcoming = pName === activeUpcomingName;
+          const currentlyUpcoming = row.classList.contains('upcoming');
+          if (shouldBeUpcoming !== currentlyUpcoming) {
+            row.classList.toggle('upcoming', shouldBeUpcoming);
+            const nameGroup = row.querySelector('.prayer-name-group');
+            const existingBadge = nameGroup ? nameGroup.querySelector('.next-pill') : null;
+            if (shouldBeUpcoming && !existingBadge && nameGroup) {
+              const badge = document.createElement('span');
+              badge.className = 'next-pill';
+              badge.textContent = 'Next';
+              nameGroup.appendChild(badge);
+            } else if (!shouldBeUpcoming && existingBadge) {
+              existingBadge.remove();
+            }
+          }
+        });
+      }
+
+      function renderAll() {
+        renderHeaderMeta();
+        renderProgress();
+        const nextInfo = computeNextPrayerInfo(new Date());
+        renderPrayerList(nextInfo.isTomorrow ? 'Fajr' : nextInfo.name);
+        renderQuickCityPills();
+        renderTimeEditGrid();
+        updateLiveClockAndCountdown();
+      }
+
+      /* -------------------------------------------------------------------
+         CHECKLIST INTERACTION
+         ------------------------------------------------------------------- */
+      function togglePrayerCheck(prayerName) {
+        if (!PRAYER_KEYS.includes(prayerName)) return;
+        const nextVal = !state.checklist[prayerName];
+        state.checklist[prayerName] = nextVal;
+        saveChecklistForSchedule(state.schedule, state.checklist);
+
+        const doneCount = countCompletedPrayers();
+        const allComplete = doneCount === PRAYER_KEYS.length;
+
+        renderProgress();
+
+        // Update row DOM directly for instant response
+        const row = els.prayerList.querySelector(`.prayer-row[data-prayer="${prayerName}"]`);
+        if (row) {
+          row.classList.toggle('completed', nextVal);
+          const btn = row.querySelector('.radio-check-btn');
+          if (btn) {
+            btn.classList.toggle('checked', nextVal);
+            btn.setAttribute('aria-checked', String(nextVal));
+            btn.setAttribute('aria-label', `Mark ${prayerName} prayer as ${nextVal ? 'incomplete' : 'completed'}`);
+          }
+        }
+
+        if (allComplete && !state.celebratedToday) {
+          state.celebratedToday = true;
+          playChime(true, true);
+          triggerFivePrayerCelebration();
+          showStatus('All 5 daily prayers completed! May Allah accept.', 'success', 4500);
+        } else {
+          if (!allComplete) {
+            state.celebratedToday = false;
+          }
+          playChime(nextVal, false);
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         ALADHAN API LIVE FETCH WITH SEAMLESS OFFLINE FALLBACK
+         Uses Egyptian General Authority of Survey (method=5) by default.
+         ------------------------------------------------------------------- */
+      function formatDateForAlAdhan(dateISO) {
+        // AlAdhan endpoint accepts DD-MM-YYYY
+        const parts = dateISO.split('-');
+        if (parts.length === 3) {
+          return `${parts[2]}-${parts[1]}-${parts[0]}`;
+        }
+        return '14-12-2026';
+      }
+
+      function cleanApiTime(rawTimeStr) {
+        // AlAdhan returns strings like "05:11 (EET)" -> extract "HH:MM"
+        if (!rawTimeStr || typeof rawTimeStr !== 'string') return null;
+        const match = rawTimeStr.match(/(\d{1,2}:\d{2})/);
+        if (!match) return null;
+        const [h, m] = match[1].split(':').map(Number);
+        if (isNaN(h) || isNaN(m)) return null;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+
+      async function fetchPrayerTimesFromApi(city, country, dateISO = state.schedule.dateISO) {
+        const trimmedCity = (city || '').trim();
+        const trimmedCountry = (country || '').trim();
+        if (!trimmedCity || !trimmedCountry) {
+          showStatus('Please enter both a city and country.', 'error');
+          return;
+        }
+
+        els.syncApiBtn.disabled = true;
+        els.syncBtnLabel.textContent = 'Syncing...';
+
+        const apiDate = formatDateForAlAdhan(dateISO);
+        const url = `https://api.aladhan.com/v1/timingsByCity/${encodeURIComponent(apiDate)}?city=${encodeURIComponent(trimmedCity)}&country=${encodeURIComponent(trimmedCountry)}&method=5`;
+
+        try {
+          const controller = new AbortController();
+          const timerId = setTimeout(() => controller.abort(), 7000);
+
+          const response = await fetch(url, { signal: controller.signal });
+          clearTimeout(timerId);
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const data = await response.json();
+          const timings = data && data.data && data.data.timings;
+          if (!timings) {
+            throw new Error('Malformed API response');
+          }
+
+          const nextTimes24 = {
+            Fajr: cleanApiTime(timings.Fajr),
+            Dhuhr: cleanApiTime(timings.Dhuhr),
+            Asr: cleanApiTime(timings.Asr),
+            Maghrib: cleanApiTime(timings.Maghrib),
+            Isha: cleanApiTime(timings.Isha)
+          };
+
+          const allValid = PRAYER_KEYS.every((k) => Boolean(nextTimes24[k]));
+          if (!allValid) {
+            throw new Error('Incomplete prayer timings in API response');
+          }
+
+          state.schedule = {
+            city: trimmedCity,
+            country: trimmedCountry,
+            dateISO: dateISO,
+            method: 5,
+            sourceLabel: 'AlAdhan · Method 5',
+            isLiveApi: true,
+            times24: nextTimes24
+          };
+
+          state.checklist = loadChecklistForSchedule(state.schedule);
+          state.celebratedToday = countCompletedPrayers() === PRAYER_KEYS.length;
+          saveActiveSchedule(state.schedule);
+          renderAll();
+          showStatus(`Synced live prayer times for ${trimmedCity}, ${trimmedCountry}.`, 'success');
+        } catch (err) {
+          console.warn('AlAdhan API fetch failed, using offline/stored schedule:', err);
+
+          // Seamless offline fallback: check if a stored schedule exists for this date,
+          // or fall back to default Mansoura Dec 14, 2026 if no schedule is loaded
+          let fallbackUsed = false;
+          try {
+            const cachedForDate = localStorage.getItem(`${STORAGE_KEYS.schedulePrefix}${dateISO}`);
+            if (cachedForDate) {
+              const parsed = JSON.parse(cachedForDate);
+              if (parsed && parsed.times24 && PRAYER_KEYS.every((k) => Boolean(parsed.times24[k]))) {
+                state.schedule = { ...cloneSchedule(parsed), isLiveApi: false, sourceLabel: `${parsed.city} · Cached` };
+                fallbackUsed = true;
+              }
+            }
+          } catch (_) {}
+
+          if (!fallbackUsed && (!state.schedule || !state.schedule.times24)) {
+            state.schedule = cloneSchedule(DEFAULT_MANSOURA_DEC_14_2026);
+          } else {
+            state.schedule.isLiveApi = false;
+            state.schedule.sourceLabel = `${state.schedule.city} · Offline`;
+          }
+
+          state.checklist = loadChecklistForSchedule(state.schedule);
+          renderAll();
+          showStatus(
+            `Offline/API unavailable — showing saved schedule for ${state.schedule.city}, ${state.schedule.country}.`,
+            'info',
+            5000
+          );
+        } finally {
+          els.syncApiBtn.disabled = false;
+          els.syncBtnLabel.textContent = 'Sync API';
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         INLINE TIME OVERRIDE & RESET
+         ------------------------------------------------------------------- */
+      function handleSaveEditedTimes() {
+        const updated = { ...state.schedule.times24 };
+        for (const key of PRAYER_KEYS) {
+          const input = document.getElementById(`edit-time-${key}`);
+          if (!input) continue;
+          const parsed24 = parseFlexibleTimeTo24(input.value);
+          if (!parsed24) {
+            showStatus(`Invalid time for ${key}. Use format like 05:11 AM or 14:35.`, 'error');
+            input.focus();
+            return;
+          }
+          updated[key] = parsed24;
+        }
+
+        state.schedule = {
+          ...state.schedule,
+          times24: updated,
+          sourceLabel: `${state.schedule.city} · Custom`,
+          isLiveApi: false
+        };
+        saveActiveSchedule(state.schedule);
+        renderAll();
+        showStatus('Saved custom prayer times.', 'success');
+      }
+
+      function handleResetToMansouraDefault() {
+        state.schedule = cloneSchedule(DEFAULT_MANSOURA_DEC_14_2026);
+        state.checklist = loadChecklistForSchedule(state.schedule);
+        state.celebratedToday = countCompletedPrayers() === PRAYER_KEYS.length;
+        els.cityInput.value = state.schedule.city;
+        els.countryInput.value = state.schedule.country;
+        saveActiveSchedule(state.schedule);
+        renderAll();
+        showStatus('Reset to Mansoura, Egypt (Dec 14, 2026) default schedule.', 'info');
+      }
+
+      /* -------------------------------------------------------------------
+         JSON EXPORT & IMPORT BACKUP / RESTORE
+         ------------------------------------------------------------------- */
+      function handleExportJson() {
+        try {
+          const backupPayload = {
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            theme: state.theme,
+            soundEnabled: state.soundEnabled,
+            schedule: state.schedule,
+            checklist: state.checklist
+          };
+          const jsonStr = JSON.stringify(backupPayload, null, 2);
+          const blob = new Blob([jsonStr], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+
+          const anchor = document.createElement('a');
+          anchor.href = url;
+          anchor.download = `prayer-times-${state.schedule.city.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${state.schedule.dateISO}.json`;
+          document.body.appendChild(anchor);
+          anchor.click();
+          document.body.removeChild(anchor);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+          showStatus('Exported prayer times & checklist JSON.', 'success');
+        } catch (err) {
+          console.error('Export failed:', err);
+          showStatus('Could not export JSON backup.', 'error');
+        }
+      }
+
+      function handleImportJsonFile(event) {
+        const file = event.target.files && event.target.files[0];
+        event.target.value = '';
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const rawText = e.target && e.target.result;
+            if (typeof rawText !== 'string') throw new Error('Empty file');
+            const parsed = JSON.parse(rawText);
+
+            if (!parsed || !parsed.schedule || !parsed.schedule.times24) {
+              throw new Error('Invalid prayer times backup format');
+            }
+
+            // Validate and normalize prayer times
+            const normalizedTimes = {};
+            for (const key of PRAYER_KEYS) {
+              const candidate = parsed.schedule.times24[key];
+              const valid24 = parseFlexibleTimeTo24(candidate);
+              if (!valid24) {
+                throw new Error(`Invalid time for ${key}`);
+              }
+              normalizedTimes[key] = valid24;
+            }
+
+            const restoredSchedule = {
+              city: String(parsed.schedule.city || 'Mansoura').trim() || 'Mansoura',
+              country: String(parsed.schedule.country || 'Egypt').trim() || 'Egypt',
+              dateISO: /^\d{4}-\d{2}-\d{2}$/.test(parsed.schedule.dateISO || '')
+                ? parsed.schedule.dateISO
+                : DEFAULT_MANSOURA_DEC_14_2026.dateISO,
+              method: Number(parsed.schedule.method) || 5,
+              sourceLabel: String(parsed.schedule.sourceLabel || 'Imported JSON'),
+              isLiveApi: false,
+              times24: normalizedTimes
+            };
+
+            const restoredChecklist = {
+              Fajr: Boolean(parsed.checklist && parsed.checklist.Fajr),
+              Dhuhr: Boolean(parsed.checklist && parsed.checklist.Dhuhr),
+              Asr: Boolean(parsed.checklist && parsed.checklist.Asr),
+              Maghrib: Boolean(parsed.checklist && parsed.checklist.Maghrib),
+              Isha: Boolean(parsed.checklist && parsed.checklist.Isha)
+            };
+
+            if (parsed.theme === 'dark' || parsed.theme === 'light') {
+              applyTheme(parsed.theme);
+            }
+            if (typeof parsed.soundEnabled === 'boolean') {
+              state.soundEnabled = parsed.soundEnabled;
+              try {
+                localStorage.setItem(STORAGE_KEYS.sound, String(state.soundEnabled));
+              } catch (_) {}
+              updateSoundUI();
+            }
+
+            state.schedule = restoredSchedule;
+            state.checklist = restoredChecklist;
+            state.celebratedToday = countCompletedPrayers() === PRAYER_KEYS.length;
+
+            saveActiveSchedule(state.schedule);
+            saveChecklistForSchedule(state.schedule, state.checklist);
+            els.cityInput.value = state.schedule.city;
+            els.countryInput.value = state.schedule.country;
+
+            renderAll();
+            showStatus(`Imported backup for ${state.schedule.city} (${state.schedule.dateISO}).`, 'success');
+          } catch (err) {
+            console.warn('JSON import error:', err);
+            showStatus(`Import failed: ${err.message || 'Invalid JSON file'}.`, 'error');
+          }
+        };
+        reader.onerror = () => {
+          showStatus('Could not read selected file.', 'error');
+        };
+        reader.readAsText(file);
+      }
+
+      /* -------------------------------------------------------------------
+         EVENT LISTENERS & INITIALIZATION
+         ------------------------------------------------------------------- */
+      function bindEvents() {
+        els.themeToggleBtn.addEventListener('click', () => {
+          applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+        });
+
+        els.soundToggleBtn.addEventListener('click', () => {
+          state.soundEnabled = !state.soundEnabled;
+          try {
+            localStorage.setItem(STORAGE_KEYS.sound, String(state.soundEnabled));
+          } catch (_) {}
+          updateSoundUI();
+          if (state.soundEnabled) {
+            playChime(true, false);
+          }
+        });
+
+        els.toggleEditorBtn.addEventListener('click', () => {
+          const isOpen = els.drawerPanel.classList.toggle('open');
+          els.toggleEditorBtn.classList.toggle('active', isOpen);
+          els.toggleEditorBtn.setAttribute('aria-expanded', String(isOpen));
+          if (isOpen) {
+            renderTimeEditGrid();
+            renderQuickCityPills();
+          }
+        });
+
+        els.citySearchForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          fetchPrayerTimesFromApi(els.cityInput.value, els.countryInput.value, state.schedule.dateISO);
+        });
+
+        els.syncApiBtn.addEventListener('click', () => {
+          fetchPrayerTimesFromApi(state.schedule.city, state.schedule.country, state.schedule.dateISO);
+        });
+
+        els.saveTimesBtn.addEventListener('click', handleSaveEditedTimes);
+        els.resetDefaultBtn.addEventListener('click', handleResetToMansouraDefault);
+        els.exportJsonBtn.addEventListener('click', handleExportJson);
+        els.importJsonBtn.addEventListener('click', () => els.importFileInput.click());
+        els.importFileInput.addEventListener('change', handleImportJsonFile);
+
+        // Keep celebration canvas sized properly on viewport/embed resize
+        window.addEventListener('resize', () => {
+          const rect = els.card.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          els.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+          els.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        });
+      }
+
+      function init() {
+        loadInitialState();
+        applyTheme(state.theme);
+        updateSoundUI();
+        els.cityInput.value = state.schedule.city;
+        els.countryInput.value = state.schedule.country;
+        bindEvents();
+        renderAll();
+
+        // Live 1-second tick for countdown & clock
+        setInterval(updateLiveClockAndCountdown, 1000);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
